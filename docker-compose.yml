@@ -1,0 +1,31 @@
+services:
+  student-service:
+    build: ./student-service
+    container_name: student-service
+    ports:
+      - "8081:8081"
+    networks:
+      - academic-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/students || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  enrollment-service:
+    build: ./enrollment-service
+    container_name: enrollment-service
+    ports:
+      - "8082:8082"
+    environment:
+      STUDENT_SERVICE_URL: http://student-service:8081
+    depends_on:
+      student-service:
+        condition: service_healthy
+    networks:
+      - academic-net
+
+networks:
+  academic-net:
+    driver: bridge
